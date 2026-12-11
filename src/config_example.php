@@ -38,6 +38,12 @@ return array(
     //   ORIGINS=localhost,your-domain.com
     'origins' => array_map('trim', explode(',', env('ORIGINS', 'localhost'))),
 
+    // Optional: custom redirect address after contact form submission.
+    // If set, this URL will be used as the redirect target instead of the
+    // referring page. Leave empty to redirect back to the form's origin page.
+    // Example: REDIRECT_URL=https://www.your-domain.com/thank-you
+    'redirect_url' => env('REDIRECT_URL', ''),
+
     // Email server settings
     'mailer' => array(
 

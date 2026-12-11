@@ -33,7 +33,8 @@ function authorize($config)
   {
       // No user-agent or direct access to PHP: block bots
       http_response_code(403);
-      echo "Unauthorized";
+      header('Content-Type: application/json; charset=utf-8');
+      echo json_encode(['error' => 'Unauthorized']);
       return False;
   }
 }
@@ -241,5 +242,6 @@ function get_ip($config)
 
 function get_lang()
 {
-    return explode(";", $_SERVER['HTTP_ACCEPT_LANGUAGE'])[0];
+    return isset($_SERVER['HTTP_ACCEPT_LANGUAGE']) ? explode(";", $_SERVER['HTTP_ACCEPT_LANGUAGE'])[0] : "";
 }
+

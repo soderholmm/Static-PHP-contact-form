@@ -28,9 +28,44 @@
   $subject = $_POST['subject'];
   $message = $_POST['message'];
 
+  // Interest selected in the contact form, shown before the message.
+  $interest = $_POST['interest'] ?? '';
+  if (!empty($interest)) {
+      $message = "Interest: " . $interest . "\r\n\r\n" . $message;
+  }
+
+  $message .= "\r\n\r\n" . $name . "\r\n" . $email;
+
+  // Separator
   $message .= "\r\n\r\n---";
-  $message .= "\r\n" . 'Sent by ' . $_POST['ip'] . ' at ' . $_POST['localip'] . ' from `' . $_POST['utm']. '` through `' . $_SERVER['HTTP_REFERER'] . '`';
-  $message .= "\r\n" . 'Country: ' . $_POST['country'] . ' / ISP: ' . $_POST['isp'] . ' / OS: ' . $_POST['os'] . ' / Browser: ' . $_POST['browser'] . ' / Language: ' . $_POST['lang'];
+
+  // Build the signature line, skipping empty fields so we don't show
+  // dangling backticks or mDNS placeholder names.
+  $sent_parts = array();
+  $sent_parts[] = 'Sent by ' . $_POST['ip'];
+  if (!empty($_POST['localip']) && $_POST['localip'] !== '0.0.0.0' && !str_contains($_POST['localip'], '.local')) {
+      $sent_parts[] = 'at ' . $_POST['localip'];
+  }
+  if (!empty($_POST['utm'])) {
+      $sent_parts[] = 'from ' . $_POST['utm'];
+  }
+  if (!empty($_SERVER['HTTP_REFERER'])) {
+      $sent_parts[] = 'through ' . $_SERVER['HTTP_REFERER'];
+  }
+  $message .= "\r\n" . implode(' ', $sent_parts);
+
+  // Country and ISP are only shown when non-empty.
+  $info_parts = array();
+  if (!empty($_POST['country'])) {
+      $info_parts[] = 'Country: ' . $_POST['country'];
+  }
+  if (!empty($_POST['isp'])) {
+      $info_parts[] = 'ISP: ' . $_POST['isp'];
+  }
+  $info_parts[] = 'OS: ' . $_POST['os'];
+  $info_parts[] = 'Browser: ' . $_POST['browser'];
+  $info_parts[] = 'Language: ' . $_POST['lang'];
+  $message .= "\r\n" . implode(' / ', $info_parts);
 
   return $message;
  }

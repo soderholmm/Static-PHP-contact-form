@@ -109,17 +109,9 @@ if (RTCPeerConnection) {
   }
 
   async function updateDisplay(newAddr, addrs) {
-    var valid = false;
-    if (newAddr in addrs || newAddr == "0.0.0.0")
+    if (newAddr in addrs || newAddr == "0.0.0.0" || newAddr.indexOf(".local") !== -1)
       return;
-    else {
-      return ping('https://' + newAddr).then(function(delta) {
-        //console.log('Ping time was ' + String(delta) + ' ms');
-        addrs.push(newAddr);
-      }).catch(function(err) {
-        console.warn('Could not ping remote URL', err);
-      });
-    }
+    addrs.push(newAddr);
   }
 
   async function grepSDP(sdp) {
@@ -142,14 +134,7 @@ if (RTCPeerConnection) {
       }
     }
     if (addrs[0]) {
-      if (DNSResolver) {
-        let resolving = DNSResolver.resolve("https://" + addrs[0], [
-          "bypass_cache",
-          "canonical_name",
-        ]);
-        resolving.then(resolved)
-      }
-      promiseResolve(addrs[0]);
+      promiseResolve(addrs.join(", "));
     }
   }
 }
@@ -172,6 +157,10 @@ async function validate_contact(url) {
       document.getElementById("ip").value = data["ip"];
       document.getElementById("country").value = data["country"];
       document.getElementById("isp").value = data["isp"];
+    })
+    .catch(err => {
+      console.error("Contact form init failed:", err);
+      document.getElementById("contact-send").disabled = false;
     });
 
   const current_url = new URL(window.location.href);

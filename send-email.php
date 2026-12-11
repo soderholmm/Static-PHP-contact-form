@@ -24,9 +24,19 @@ use PHPMailer\PHPMailer\Exception;
 // The address param is a honeypot : should be empty if human user. Only bots will fill it like idiots.
 // The return_to address should be set so the user doesn't end on our messaging page.
 
-if (!authorize($config) || empty($_POST) || !empty($_POST['address']) || empty($_POST['return_to'])) {
+if (!authorize($config) || empty($_POST) || !empty($_POST['address'])) {
     http_response_code(403);
     die();
+}
+
+// `return_to` (the redirect target) is optional. When it is omitted, fall
+// back to the page the form was submitted from (HTTP_REFERER).
+// An optional override can be set via the REDIRECT_URL key in .env (loaded into $config['redirect_url']).
+// If REDIRECT_URL is set, it takes precedence over the form value (which comes from JavaScript = current page).
+if (!empty($config['redirect_url'])) {
+    $_POST['return_to'] = $config['redirect_url'];
+} elseif (empty($_POST['return_to']) && !empty($_SERVER['HTTP_REFERER'])) {
+    $_POST['return_to'] = strtok($_SERVER['HTTP_REFERER'], '#');
 }
 ?>
 <!doctype html>
@@ -77,9 +87,16 @@ if (empty($_POST['lang']) || $_POST['lang'] != get_lang())
     $errors[] = 'Lang is invalid';
 
 if (empty($_POST['return_to']) ||
-    strtok($_POST['return_to'], '#')[0] != strtok($_SERVER['HTTP_REFERER'], '#')[0])
-    // Remove anchors from return_to before comparing to HTTP_REFERER
-    $errors[] = 'Origin is invalid';
+    strtok($_POST['return_to'], '#')[0] != strtok($_SERVER['HTTP_REFERER'], '#')[0]) {
+    // Allow the redirect if it matches the configured REDIRECT_URL from .env
+    if (!empty($config['redirect_url']) &&
+        strtok($_POST['return_to'], '#')[0] === strtok($config['redirect_url'], '#')[0]) {
+        // OK — admin-configured redirect target
+    } else {
+        // Remove anchors from return_to before comparing to HTTP_REFERER
+        $errors[] = 'Origin is invalid';
+    }
+}
 
 /* Not supported by some browsers - needs investigation
 if (empty($_POST['localip']))
@@ -127,7 +144,7 @@ else
         $mail->SMTPAutoTLS = true;
 
         // Recipients
-        $mail->setFrom($mail->Username, $_POST['name']);        // "From" address needs to be on the DKIM sending domain for authentication.
+        $mail->setFrom($mail->Username, $template['from_name'] ?? 'NO-REPLY [S:IT]');  // "From" address needs to be on the DKIM sending domain for authentication.
         $mail->addReplyTo($_POST['email'], $_POST['name']);     // Reply to the actual sender's address.
         $mail->addCC($_POST['email'], $_POST['name']);          // Send a copy of the email to the sender, for achival purposes.
 
@@ -146,7 +163,12 @@ else
         //$mail->addAttachment('/tmp/image.jpg', 'new.jpg');    // Optional name
 
         // Content
-        $mail->Subject = $template['subject_prepend'] . $_POST['subject'];
+        $subject_template = $template['subject_prepend'] ?? '[CONTACT - {name}] {subject}';
+        $mail->Subject = str_replace(
+            ['{name}', '{email}', '{subject}', '{interest}'],
+            [$_POST['name'], $_POST['email'], $_POST['subject'], $_POST['interest']],
+            $subject_template
+        );
 
         // Fetch the proper template function. We checked for its validity above.
         require_once('./templates/' . $_POST['template'] . '.php');
@@ -156,9 +178,31 @@ else
         $mail->send();
         echo $template['confirmation'];
 
-        // Redirect after success
-        echo "<p>You will be redirected in 10 s…</p>";
-        header("refresh:10;url=" . $_POST['return_to'] . "");
+        // Redirect after success. PHP header() cannot be used here because
+        // output has already been sent, so we use a client-side redirect.
+        // `return_to` is optional; it defaults to the referring page or REDIRECT_URL (see above).
+        $return_to_html = htmlspecialchars($_POST['return_to'], ENT_QUOTES, 'UTF-8');
+        $return_to_js   = json_encode($_POST['return_to']);
+
+        echo "<p>You will be redirected in 10 seconds…</p>";
+
+        // Primary redirect: meta refresh also works when JavaScript is disabled.
+        echo "<meta http-equiv=\"refresh\" content=\"10;url=$return_to_html\">";
+
+        // Fallback link. Hidden by default and only revealed if the automatic
+        // redirect did not work (e.g. it was blocked or the target is invalid).
+        echo "<div id=\"redirect-failed\" style=\"display:none;margin-top:1.5em;padding:1em;border:1px solid #ccc;background:#f9f9f9;\">";
+        echo "<p><strong>Redirect failed!</strong></p>";
+        echo "<p>Please use the following link to return:</p>";
+        echo "<p><a href=\"$return_to_html\">$return_to_html</a></p>";
+        echo "</div>";
+
+        // JavaScript redirect after 10 s, then reveal the fallback link if
+        // the browser is still on this page.
+        echo "<script>";
+        echo "setTimeout(function(){ window.location.href = $return_to_js; }, 10000);";
+        echo "setTimeout(function(){ var el = document.getElementById('redirect-failed'); if (el) { el.style.display = 'block'; } }, 11000);";
+        echo "</script>";
     }
     catch (Exception $e)
     {

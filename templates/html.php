@@ -67,7 +67,14 @@
         <td>$paragraphs</td>
       </tr>
       <tr style="background: #f2f2f2;">
-        <td>Message sent from $origin by $ip.</td>
+        <td>
+          Message sent from <?php echo htmlspecialchars($origin); ?> by <?php echo htmlspecialchars($ip); ?>.
+          Country: <?php echo htmlspecialchars($_POST['country']); ?> /
+          ISP: <?php echo htmlspecialchars($_POST['isp']); ?> /
+          OS: <?php echo htmlspecialchars($_POST['os']); ?> /
+          Browser: <?php echo htmlspecialchars($_POST['browser']); ?> /
+          Language: <?php echo htmlspecialchars($_POST['lang']); ?>
+        </td>
       </tr>
       </table>
     </body>
