@@ -4,6 +4,7 @@ libs/geoip/*.mmdb
 templates/*.php
 !templates/default.php
 !templates/html.php
+!templates/repair.php
 
 .env
 .env.cdn-additions

@@ -79,8 +79,13 @@ return array(
             // it there for several recipients.
             'receipients' => array_map('trim', explode(',', env('MAIL_TO', ''))),
 
-            // String to prepend to the subject line
-            'subject_prepend' => '[CONTACT] ',
+            // Name shown in the "From" field of the sent email.
+            // Change here if you want a different sender display name.
+            'from_name' => 'NO-REPLY [COMPANY]',
+
+            // Subject template. Available placeholders: {name}, {email}, {subject}, {interest}.
+            // Example: "[CONTACT - {name}] {subject}"
+            'subject_prepend' => '[{interest} - {name}] ',
 
             // PHPMailer ISO 639-1 language code (for translated error messages, etc.)
             // Available list : https://github.com/PHPMailer/PHPMailer/tree/master/language/
@@ -90,7 +95,16 @@ return array(
             'confirmation' => "<p>Success, message sent !</p><p>You should get a copy of the email in a few minutes in your own mailbox. If you don't, it means this server is blocked by your email provider. Try again with a different email.</p>",
         ),
 
-        // Optional: create your own template: write a new `custom.php` file in ./templates.php,
+        // Repair template (repair request page)
+        'repair' => array(
+            'receipients' => array_map('trim', explode(',', env('MAIL_TO', ''))),
+            'from_name' => 'NO-REPLY [COMPANY Repair]',
+            'subject_prepend' => '[Repair - {name}] ',
+            'lang' => 'en',
+            'confirmation' => "<p>Success, repair request sent !</p><p>You should get a copy of the email in a few minutes in your own mailbox. If you don't, it means this server is blocked by your email provider. Try again with a different email.</p>",
+        ),
+
+        // Optional: create your own template: write a new `custom.php` file in ./templates.php,
         // then send a POST request to ./send-email.php?template=custom using an hidden <input name="template" value="custom">
         // tag in your HTML form.
         'custom' => array(
