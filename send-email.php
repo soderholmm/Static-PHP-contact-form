@@ -144,7 +144,7 @@ else
         $mail->SMTPAutoTLS = true;
 
         // Recipients
-        $mail->setFrom($mail->Username, $template['from_name'] ?? 'NO-REPLY [S:IT]');  // "From" address needs to be on the DKIM sending domain for authentication.
+        $mail->setFrom($mail->Username, $template['from_name'] ?? 'NO-REPLY');  // "From" address needs to be on the DKIM sending domain for authentication.
         $mail->addReplyTo($_POST['email'], $_POST['name']);     // Reply to the actual sender's address.
         $mail->addCC($_POST['email'], $_POST['name']);          // Send a copy of the email to the sender, for achival purposes.
 
